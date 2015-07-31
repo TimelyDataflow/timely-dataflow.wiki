@@ -155,7 +155,7 @@ If you make sure to put the code we've walked through as the contents of `src/ma
 
 ```
 % cargo run
-     Running `target/debug/hello`
+Running `target/debug/hello`
 hello 0
 hello 1
 hello 2
