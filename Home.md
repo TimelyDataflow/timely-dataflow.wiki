@@ -21,7 +21,7 @@ fn main() {
     // initializes and runs a timely dataflow computation
     timely::execute(std::env::args(), |root| {
 
-        // create a new input, and inspect its output
+        // create a new input and inspect its output
         let mut input = root.subcomputation(move |builder| {
             let (input, stream) = builder.new_input();
             stream.inspect(|x| println!("hello {:?}", x));
@@ -84,7 +84,7 @@ The worker logic is passed `root` as an argument. This argument wraps up some in
 The first thing we do is call `subcomputation`, which lets us define a group of dataflow operators. In this group we place an input, inspect its output stream, and return a handle to the input back up.
 
 ```rust
-        // create a new input, and inspect its output
+        // create a new input and inspect its output
         let mut input = root.subcomputation(move |builder| {
             let (input, stream) = builder.new_input();
             stream.inspect(|x| println!("hello {:?}", x));
@@ -130,3 +130,44 @@ The last thing we do is shut down the dataflow computation.
 ```
 
 The call to `input.close()` indicates that we have no more data to supply through this input. It allows timely dataflow to reach the conclusion that we may be "done". To reach this conclusion, we may need to step the computation several more times (as records may still be in flight in the system). When `step()` returns false, it means that all inputs are closed, all messages are processed, and no operators have outstanding work.
+
+## Saying "hello"
+
+To run the hello dataflow computation, we need a Rust project. The easiest way to do this is with Rust's `cargo` tool for package management. In some directory, type
+
+```
+% cargo new hello --bin
+% cd hello
+```
+
+At this point, you'll need to edit your `Cargo.toml` file to look like the following (the first three lines should be there for you already):
+
+```
+% cat Cargo.toml
+[package]
+name = "hello"
+version = "0.1.0"
+authors = ["Your name <yourname@you.com>"]
+
+[dependencies]
+timely=*
+```
+
+You should now be able to run your program:
+
+```
+% cargo run
+     Running `target/debug/hello`
+hello 0
+hello 1
+hello 2
+hello 3
+hello 4
+hello 5
+hello 6
+hello 7
+hello 8
+hello 9
+% 
+
+Hello!
