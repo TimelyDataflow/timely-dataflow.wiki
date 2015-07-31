@@ -1,28 +1,132 @@
-## Background
+# Introduction
 
-Timely dataflow is a data-parallel dataflow abstraction intended for low-latency cyclic dataflow graphs. The main idea in timely dataflow is to augment the messages in a possibly cyclic dataflow graph with logical timestamps, allowing for a logically acyclic interpretation of the dataflow graph. You get all the good properties of acyclic graphs (scheduling, resource management, determinism) without compromising on the efficiency and expressive capabilities of cyclic graphs. 
+Timely dataflow is a framework for data-parallel computation.
 
-As an example, consider a streaming computation on graph-structured data: each second a new set of edges `(source, target)` arrive, and perhaps some old edges depart (perhaps they age-out). While we can produce simple statistics over this stream, for example the degree distribution of the vertices, things get a lot more complicated if we want to have an iterative subcomputation.
+In this document, we'll learn how to construct timely dataflow computations. By the end, you'll be able to easily write and run computations on your personal computer, and seamlessly scale them up to multiple threads, processes, and computers.
 
-Imagine you would like your stream of edges to enter an iterative subcomputation. Determining the connected-component structure of the graph using label propagation is a commonly used example. In this case, we get a dataflow graph that looks roughly like this:
+## Hello dataflow
 
-![](http://www.frankmcsherry.org/assets/Pointstamps.png)
+Let's start with a simple example computation.
 
-The typical challenge with this type of graph is that the existing progress tracking techniques (restricted to those we are aware of) will either:
+This example shows off some of the moving parts of timely dataflow. After seeing them for the first time, we'll walk through each of the parts to see what is going on, and get a rough idea for how these computations look.
 
-* serialize the execution of the iterations, limiting inter-epoch parallelism,
-* conflate epochs and iterations, producing semantically unclear outputs,
-* unroll any loops, limiting the efficient implementation of vertices in the loop, 
+```rust
+extern crate timely;
 
-Timely dataflow deals with this type of graph by augmenting messages with `(epoch, iteration)` logical timestamps, allowing the dataflow vertex implementations to produce semantically clear outputs despite overlapped arrival of data.
+use timely::construction::*;
+use timely::construction::operators::*;
 
-## Timely goals
+fn main() {
 
-This project is an attempt at a flexible and modular implementation of timely dataflow in [Rust](http://www.rust-lang.org). The only previous implementation of timely dataflow was in the [Naiad](http://research.microsoft.com/naiad/) project, which was a first cut, and from which we learned a great deal about how to improve.
+    // initializes and runs a timely dataflow computation
+    timely::execute(std::env::args(), |root| {
 
-The main contribution of this implementation is a hierarchical organization of dataflow subgraphs. Rather than a large but flat and unstructured graph, regions of the graph are grouped logically and their implementation is hidden behind a narrow interface. This abstraction provides a number of benefits: 
+        // create a new input, and inspect its output
+        let mut input = root.subcomputation(move |builder| {
+            let (input, stream) = builder.new_input();
+            stream.inspect(|x| println!("hello {:?}", x));
+            input
+        });
 
-* Subgraphs may measure progress using [nearly] arbitrary types and logic. Previously the logical timestamps needed to be homogenous, which restricted them to counting loop iterations (as the most important feature for Naiad).
-* The progress-tracking communication and data-exchange can be restricted to smaller sets of workers at a finer granularity. Although Naiad could restrict the exchange of data manually, the progress-tracking logic could not take advantage of this and coordinate among fewer workers.
-* Subgraphs may be implemented in other languages and on other runtimes. Progress-tracking is implemented through a very simple asynchronous protocol, and relies on no shared state or synchronization.
-* The data plane is wholly decoupled from the progress-tracking protocol, allowing workers to exchange data through traditional in-memory structures, pipes, and network sockets, but also other media like file systems, shared resilient queues, and whatever comes along next.
+        // introduce data and watch!
+        for round in 0..10 {
+            input.give(round);
+            input.advance_to(round + 1);
+            root.step();
+        }
+
+        // seal the input
+        input.close();
+
+        // finish off any remaining work
+        while root.step() { }
+
+    });
+}
+```
+
+Ok. That isn't so bad. There are definitely some things that need explanation, but at least it all fits on one screen. Let's talk through each of the parts.
+
+### Preamble
+
+At the top of the example we see the following:
+
+```rust
+extern crate timely;
+
+use timely::construction::*;
+use timely::construction::operators::*;
+```
+
+The first line is Rust's way of saying that we have an external dependence on the `timely` crate, which is where all the code for timely dataflow exists. The other two lines explicitly import some types we will need in the program. I'll call them out as we get to them.
+
+### Main
+
+A timely dataflow program is still just a Rust program, so it should have a `main` function somewhere in it. In our example, it doesn't really do anything other than make a call in to `timely::execute`:
+
+```rust
+fn main() {
+
+    // initializes and runs a timely dataflow computation
+    timely::execute(std::env::args(), |root| {
+```
+
+The call to `timely::execute` spins up the timely dataflow infrastructure. The method has two parameters: arguments for execution (the number of workers, where they live, etc) and what each worker should do once it is started up. 
+
+### Worker 
+
+We now get in to writing the code each worker should execute. I like to think of this as just an extension of `main`, where I'm writing as if for a single-threaded computation and not stressing about the whole "deployed across a cluster of machines".
+
+The worker logic is passed `root` as an argument. This argument wraps up some information about the worker and its environment, but for our purposes is the blank canvas on which we are going to define a dataflow computation.
+
+#### Constructing a dataflow
+
+The first thing we do is call `subcomputation`, which lets us define a group of dataflow operators. In this group we place an input, inspect its output stream, and return a handle to the input back up.
+
+```rust
+        // create a new input, and inspect its output
+        let mut input = root.subcomputation(move |builder| {
+            let (input, stream) = builder.new_input();
+            stream.inspect(|x| println!("hello {:?}", x));
+            input
+        });
+```
+
+Importantly, we haven't actually done any data processing yet. We've only described a dataflow computation in which data pushed in to `input` flow out through `stream` and in to the `inspect` logic. 
+
+#### Executing a dataflow
+
+With a dataflow graph constructed, we can now start running it.
+
+```rust
+        // introduce data and watch!
+        for round in 0..10 {
+            input.give(round);
+            input.advance_to(round + 1);
+            root.step();
+        }
+```
+
+
+Recall that `input` was our handle to the input stream. It takes data from outside the dataflow and introduces it in to the dataflow computation. Here we repeatedly use the `give` method to introduce records, the numbers `0` through `9`. 
+
+After introducing each number we call `advance_to`. This is part of timely dataflow's advanced technology. This is a signal to the system that we are not going to produce any data with a timestamp less than or equal to `round`. This would be very useful if the dataflow we constructed needed to know when a group of records were complete, for example if we wanted to count the number of submitted records. We aren't doing that here, so it is a little hard to justify (we could have left it out, but `advance_to` is also what flushes internal buffers in `input`).
+
+The call to `root.step()` tells timely dataflow to do some work. Internally, it will give each operator a change to do some computation, which means sending records and applying operator logic. For example, this is where the `println!` in `inspect` will run. We could skip this step as well, but records will start to back up in the system. In a streaming system it is generally healthiest to keep records moving.
+
+#### Completing a dataflow
+
+The last thing we do is shut down the dataflow computation. 
+
+```rust
+        // seal the input
+        input.close();
+
+        // finish off any remaining work
+        while root.step() { }
+
+    });
+}
+```
+
+The call to `input.close()` indicates that we have no more data to supply through this input. It allows timely dataflow to reach the conclusion that we may be "done". To reach this conclusion, we may need to step the computation several more times (as records may still be in flight in the system). When `step()` returns false, it means that all inputs are closed, all messages are processed, and no operators have outstanding work.
