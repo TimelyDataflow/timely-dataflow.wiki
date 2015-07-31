@@ -1,5 +1,3 @@
-# Introduction
-
 Timely dataflow is a framework for data-parallel computation.
 
 In this document, we'll learn how to construct timely dataflow computations. By the end, you'll be able to easily write and run computations on your personal computer, and seamlessly scale them up to multiple threads, processes, and computers.
