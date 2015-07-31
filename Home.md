@@ -140,7 +140,7 @@ To run the hello dataflow computation, we need a Rust project. The easiest way t
 % cd hello
 ```
 
-At this point, you'll need to edit your `Cargo.toml` file to look like the following (the first three lines should be there for you already):
+This directory contains a `Cargo.toml` file, which you will need to edit to look like the following (the first three lines should be there for you already):
 
 ```
 % cat Cargo.toml
@@ -153,7 +153,7 @@ authors = ["Your name <yourname@you.com>"]
 timely=*
 ```
 
-You should now be able to run your program:
+If you make sure to put the code we've walked through as the contents of `src/main.rs`, you should now be able to run your program:
 
 ```
 % cargo run
