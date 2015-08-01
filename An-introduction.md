@@ -281,3 +281,13 @@ hello 9
 % 
 ```
 Each worker introduces a copy of the data, and then after the shuffle we have all the even numbers at worker zero and the odd numbers at worker one.
+
+## More interesting operators
+
+Although exchanging data can be great fun (you just had fun, right?), we would rather write higher-level operators that do the exchanging for us. If we want an operator that counts the number of occurrences of each record, it would be annoying to have to remember to call `exchange` beforehand or risk getting incorrect results.
+
+Instead most operators indicate internally whether they need the data exchanged according to any particular rules. If you want to count the number of records, you should just be able to type `count()` and everything will get handled for you. And indeed you could totally do that (if such a `count` operator were implemented).
+
+This is a bit of an oversimplification. Let's imagine you want to see each distinct number only once, rather than two copies of each even and odd number. You should be able to call `distinct()`, but there are some things going on behind the scenes. 
+
+To perform the work `distinct()` needs to perform, your records need to implement the `Eq` trait: the program should be able to tell whether any two records are the same. Moreover, for it to work correctly it has to be able to get any two records that are the same to the same worker. One approach is to send them all to worker zero, but this won't result in excellent scalable performance. The approach we take is to either require that your record implement the `Hash` trait, or require you to specify a function from your record type to an integer. 
