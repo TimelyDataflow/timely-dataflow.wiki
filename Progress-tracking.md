@@ -22,7 +22,13 @@ This property can be difficult to reason about directly, so instead we will impo
 
 ## Graph structure
 
-With one exception, operators may only be constructed from the full set of channels connected to their inputs, and their outputs are not available until this happens.
+> With one exception, operators may only be constructed from the full set of channels connected to their inputs, and their outputs are not available until this happens.
 
 This constraint by itself would ensure that dataflow graphs are acyclic, as we could totally order the operators by their construction time, and edges would not be able to go backwards along this order.
+
+Acyclic dataflow graphs are a limitation we hope to avoid. To create cycles, timely dataflow permits one specific system-provided operator to be constructed before the channel connecting its input is available. This is the `feedback` operator, and it ensures that timestamps are *strictly* advanced for all data passing through.
+
+## Operator behavior
+
+To maintain the strict advancement the `feedback` operator introduces, each other operator must never "roll back" timestamps. We will be more precise soon, but informally each operator must only respond to input message with output messages whose timestamps are "at least as large".
 
