@@ -104,7 +104,9 @@ The second output should be thought of as a map from `(output, timestamp)` to an
 The second method is essentially the dual of the first, with the system telling the operator about the connectivity summaries between its outputs and its inputs, and any initial message sending capabilities on each of its inputs.
 
 ```rust
-    fn set_external_summary(&mut self, Vec<Vec<Antichain<T::Summary>>>, &mut [CountMap<T>]);
+    fn set_external_summary(&mut self, 
+        Vec<Vec<Antichain<T::Summary>>>, 
+        &mut [CountMap<T>]);
 ```
 
 Only once the system has full information about the operators it manages and the edges between them can it correctly invoke this message. The typical pattern is to call `get_internal_summary` for each managed operator, think for a bit, and then call `set_external_summary` for each of them.
@@ -122,7 +124,8 @@ To communicate this information, we again have two methods, corresponding to the
 If for any reason there is a change to times of data an operator might expect on any of its inputs, the system indicates them by simply announcing the changed counts for each input. 
 
 ```rust
-    fn push_external_progress(&mut self, &mut [CountMap<T>])
+    fn push_external_progress(&mut self, 
+        &mut [CountMap<T>])
 ```
 
 This communication is one-directional: the operator does not reply with any information, and is not obliged to react in any way to this information.
@@ -132,8 +135,10 @@ This communication is one-directional: the operator does not reply with any info
 The system also periodically ask each operator about progress it may have made. The system is not obliged to call this method, but if it looks like some operator is holding up the show, it might be a good idea to check in and see if it has gotten anywhere.
 
 ```rust
-    fn pull_internal_progress(&mut self, &mut [CountMap<T>], &mut [CountMap<T>], &mut [CountMap<T>]) -> bool;
-}
+    fn pull_internal_progress(&mut self, 
+        &mut [CountMap<T>], 
+        &mut [CountMap<T>], 
+        &mut [CountMap<T>]) -> bool;
 ```
 
 There are three additional arguments to this method, and a boolean return value. The three arguments are:
@@ -146,4 +151,6 @@ The first argument probably makes sense: if the operator has finished sending da
 
 The other two arguments involve the production and consumption of messages. Recall that we are doing all this because operator might send data to each other. These arguments are how each operator indicates that it did actually produce some data, and correspondingly, that it received (and accepts responsibility for) some data.
 
-There is an important contract here: an operator must not express a new capability without consuming data bearing that timestamp (or one before it), and an operator must not send data for a capability it has not expressed. The system can check these invariants for the operator, as it tracks the capabilities the operator current holds. 
+There is an important contract here: an operator must not express a new capability without consuming data bearing that timestamp (or one before it), and an operator must not send data for a capability it has not expressed. The system can check these invariants for the operator, as it tracks the capabilities the operator current holds.
+
+The boolean return value indicates whether the operator has any reason not expressed in its output why the computation should not be declared done. For example, operators may need to write data to the screen, persist data to disk, or do some clean-up. The system can ignore this result for the purposes of progress detection, but as the system is probably managing the operator as well as monitoring its progress, this indicates that it is not yet time to shut things down.
