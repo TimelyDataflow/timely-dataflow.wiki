@@ -24,4 +24,6 @@ The most technically interesting and challenging part of timely dataflow is iden
 
 A good deal of the work in timely dataflow is tracking and reporting the "progress" of the computation. As data circulate around loops and other graph structures, operators may need to know that the computation has logically proceeded to the next iteration. This happens partly by annotating data with its associated iteration, but also by clearly notifying operators when all data for some iteration has been received (even if no data was received).
 
-Of course, this is more complicated than just running around a cycle. The graph structures may have nested cycles and other control flow constructs represented as graphs. We'll need to be more general. Some details (this is all a work in progress) can be found on the page on [tracking progress](https://github.com/frankmcsherry/timely-dataflow/wiki/Progress-tracking).
+Of course, this is more complicated than just running around a cycle. The graph structures may have nested cycles and other control flow constructs represented as graphs. We'll need to be more general. 
+
+Some details (this is all a work in progress) can be found on the page on [tracking progress](https://github.com/frankmcsherry/timely-dataflow/wiki/Progress-tracking).
