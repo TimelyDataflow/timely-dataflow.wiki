@@ -36,12 +36,12 @@ To maintain the strict advancement the `feedback` operator introduces, each othe
 
 # Interfaces
 
-Each operator must implement the `Scope<T>` trait, parameterized by the timestamp `T` their inputs and outputs use for data:
+Each operator must implement the `Scope<T>` trait, parameterized by the timestamp `T` their inputs and outputs use for data. This trait describes all of the information the system needs to know about the operator in order to reason about progress around the operator.
 
 ```rust
 pub trait Scope<T: Timestamp> {
+
     // preliminary information.
-    fn name(&self) -> String;
     fn inputs(&self) -> u64;
     fn outputs(&self) -> u64;
 
@@ -54,3 +54,39 @@ pub trait Scope<T: Timestamp> {
     fn pull_internal_progress(&mut self, &mut [CountMap<T>], &mut [CountMap<T>], &mut [CountMap<T>]) -> bool;
 }
 ```
+
+Let's go through each of the groups of methods, and explain what they are about (and what `Antichain` and `CountMap` are).
+
+## Structure
+
+The first information an operator must declare is what type it plans to use for its timestamp. There are constraints on these types, but the most important one for our purposes is that each timestamp must implement `PartialOrd`: there must be a way to indicate that some elements are "greater than" others.
+
+An operator must also declare its number of inputs and outputs, clearly. The rest of the methods will operate in terms of numbered inputs and outputs, rather than pointers to things.
+
+```rust
+pub trait Scope<T: Timestamp> {
+
+    // preliminary information.
+    fn inputs(&self) -> u64;
+    fn outputs(&self) -> u64;
+```
+
+There are presently no constraints on the number of inputs and outputs. Some operators have no inputs, some no outputs, some have unboundedly many inputs and some unboundedly many outputs.
+
+## Initialization
+
+This is where we start to get in to the heavy stuff.
+
+Before a timely dataflow computation starts, the system needs to understand how timestamped data presented to the input of an operator might emerge from an output. For example, it may be that data presented at one input could emerge at two of the operator's outputs, but data presented at another input could emerge only at one specific output, and in that case only with the timestamp advanced.
+
+It may be less obvious, but the system should also communicate the same information about the outside world to the operator: how might data the operator produces on an output eventually return to its inputs?
+
+Let's look at these two methods and talk through their implications
+
+```rust
+    // initialization methods, describing internal/external structure and capabilities.
+    fn get_internal_summary(&mut self) -> (Vec<Vec<Antichain<T::Summary>>>, Vec<CountMap<T>>);
+    fn set_external_summary(&mut self, Vec<Vec<Antichain<T::Summary>>>, &mut [CountMap<T>]);
+```
+
+## Execution
