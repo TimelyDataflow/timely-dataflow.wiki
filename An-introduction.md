@@ -170,3 +170,114 @@ hello 9
 ```
 
 Welcome to timely dataflow!
+
+## Scaling and distributing
+
+Your timely dataflow program can be run with multiple worker threads, and on multiple computers. Whenever you move data between operators, the system will take care of getting the data to the correct worker.
+
+To run a program with multiple worker threads, use the `-w` or `--workers` option followed by a number of workers. This many threads will start up, and each will construct the dataflow graph you indicated.
+
+To run a program with multiple processes, use the `-n` or `--processes` option followed by a number of processes. You will actually need to run the processes yourself, using the same `-w` and `-n` options for each, but providing each with a different `-p` or `--process` argument (from zero up to the number of workers minus one).
+
+To run a program on multiple computers, you start multiple processes in the same way as above, but you must also use `-h` or `--hostfile` to indicate a text file whose lines are of the form
+
+```
+host:port
+```
+
+and which indicate the location each of the processes (in order) may be found. For example, to start up four processes with two workers each across three machines, you might plan a `hosts.txt` file like so:
+
+```
+% cat hosts.txt
+host1:port1
+host1:port2
+host2:port3
+host3:port4
+```
+
+and then execute the following on each of the machines:
+
+```
+host1% cargo run -- -w 2 -n 4 --hostfile hosts.txt -p 0
+host1% cargo run -- -w 2 -n 4 --hostfile hosts.txt -p 1
+host2% cargo run -- -w 2 -n 4 --hostfile hosts.txt -p 2
+host3% cargo run -- -w 2 -n 4 --hostfile hosts.txt -p 3
+```
+
+This won't do anything especially interesting with the `hello` program we've written, because it doesn't exchange any data (each worker locally produces and consumes its own data). Let's make something more interesting!
+
+## Exchanging data between workers
+
+Let's write a more interesting program that moves data between workers. 
+
+We will use essentially the same program as before, but we will introduce the `exchange` operator, which moves data between workers based on a function applied to the data: the function must produce an integer, and we use that integer to identify a worker (taking the modulus of the number if it exceeds the number of workers). Because we were exchanging integer records, we will just use the record itself to indicate the target worker.
+
+```rust
+extern crate timely;
+
+use timely::construction::*;
+use timely::construction::operators::*;
+
+fn main() {
+
+    // initializes and runs a timely dataflow computation
+    timely::execute(std::env::args(), |root| {
+
+        // create a new input and inspect its output
+        let mut input = root.subcomputation(move |builder| {
+            let (input, stream) = builder.new_input();
+            stream.exchange(|&x| x)
+                  .inspect(|x| println!("hello {:?}", x));
+            input
+        });
+
+        // introduce data and watch!
+        for round in 0..10 {
+            input.give(round);
+            input.advance_to(round + 1);
+            root.step();
+        }
+
+        // seal the input
+        input.close();
+
+        // finish off any remaining work
+        while root.step() { }
+
+    });
+}
+```
+If we run this program with two processes on the same computer, we should see
+
+```
+% cargo run -- -n 2 -p 0
+Running `target/debug/hello`
+hello 0
+hello 0
+hello 2
+hello 2
+hello 4
+hello 4
+hello 6
+hello 6
+hello 8
+hello 8
+% 
+```
+and 
+```
+% cargo run -- -n 2 -p 1
+Running `target/debug/hello`
+hello 1
+hello 1
+hello 3
+hello 3
+hello 5
+hello 5
+hello 7
+hello 7
+hello 9
+hello 9
+% 
+```
+Each worker introduces a copy of the data, and then after the shuffle we have all the even numbers at worker zero and the odd numbers at worker one.
