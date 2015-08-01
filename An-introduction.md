@@ -299,10 +299,16 @@ The `unary_stream` operator is simpler, so let's start there. It takes three par
 Let's just write an example
 
 ```rust
-    stream.unary_stream(Exchange::new(|&x| x), "Example", |input, output| {
-        while let Some((time, data)) = input.pull() {
-            output.session(time).give_message(data);
-        }
-    });
-
+// this is actually the implementation of the `exchange` operator!
+stream.unary_stream(Exchange::new(|&x| x), "Example", |input, output| {
+    while let Some((time, data)) = input.pull() {
+        output.session(time).give_message(data);
+    }
+});
 ```
+
+The first argument is a new instance of `Exchange`. This is a type that describes how data should be exchanged, and it just takes the same type of function we used in the `exchange` method earlier.
+
+The second argument is the descriptive name.
+
+The final argument is a Rust closure, where we write some code that should be passed two parameters, `input` and `output`, and then executed. I happen to have written the code that pulls each message (time and data) from the input, and sends them out the output.
