@@ -26,4 +26,4 @@ A good deal of the work in timely dataflow is tracking and reporting the "progre
 
 Of course, this is more complicated than just running around a cycle. The graph structures may have nested cycles and other control flow constructs represented as graphs. We'll need to be more general. 
 
-Some details (this is all a work in progress) can be found on the page on [tracking progress](https://github.com/frankmcsherry/timely-dataflow/wiki/Progress-tracking).
+More details can be found on the page on [tracking progress](https://github.com/frankmcsherry/timely-dataflow/wiki/Progress-tracking).
