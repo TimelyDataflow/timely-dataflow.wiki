@@ -327,7 +327,7 @@ The operator requires *four* parameters, the first two of which are the same as 
 Let's write an example:
 
 ```rust
-    // behave like our `unary_stream` example ...
+// behave like our `unary_stream` example ...
 stream.unary_notify(Exchange::new(|&x| x), "Example", vec![], |input, output, barrier| {
     while let Some((time, data)) = input.pull() {
         barrier.notify_at(time);
@@ -339,9 +339,3 @@ stream.unary_notify(Exchange::new(|&x| x), "Example", vec![], |input, output, ba
     }
 });
 ```
-
-The first argument is a new instance of `Exchange`. This is a type that describes how data should be exchanged, and it just takes the same type of function we used in the `exchange` method earlier. The only other valid type is `Pipeline`, which says that we shouldn't bother exchanging data. There are many natural extensions that we might see in the future, like `Broadcast`, or `RoundRobin`, or others!
-
-The second argument is the descriptive name. You can write whatever you like here.
-
-The final argument is a Rust closure, where we write some code that is passed two parameters, `input` and `output`, and then executed. I have written the code that pulls each message (time and data) from the input, and sends them out the output. The only thing this operator does is exchange its input. 
