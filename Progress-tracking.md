@@ -30,5 +30,7 @@ Acyclic dataflow graphs are a limitation we hope to avoid. To create cycles, tim
 
 ## Operator behavior
 
-To maintain the strict advancement the `feedback` operator introduces, each other operator must never "roll back" timestamps. We will be more precise soon, but informally each operator must only respond to input message with output messages whose timestamps are "at least as large".
+> Each operator must respond to input messages only with output messages whose timestamps are at least as large.
+
+To maintain the strict advancement the `feedback` operator introduces, each other operator must never "roll back" timestamps. 
 
