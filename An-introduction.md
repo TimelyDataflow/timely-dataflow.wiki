@@ -312,3 +312,37 @@ The first argument is a new instance of `Exchange`. This is a type that describe
 The second argument is the descriptive name. You can write whatever you like here.
 
 The final argument is a Rust closure, where we write some code that is passed two parameters, `input` and `output`, and then executed. I have written the code that pulls each message (time and data) from the input, and sends them out the output. The only thing this operator does is exchange its input. 
+
+### `unary_notify`
+
+The `unary_notify` is like `unary_stream`, but it adds the ability to request and receive notifications from the timely dataflow system about when the operator will no longer receive messages with a in indicated timestamp. 
+
+The operator requires *four* parameters, the first two of which are the same as with `unary_stream`. We now need to provide any initial notification requests, a `Vec<T>`. Also, the operator logic is now specified as a function of three parameters, an input, an output, and a barrier object that supports notification.
+
+1.  Instructions on whether and how its input should be exchanged.
+2.  A descriptive name.
+3.  A vector of initial notification requests.
+4.  Instructions for how to use its input to produce its output, plus a barrier.
+
+Let's write an example:
+
+```rust
+// this is actually the implementation of the `exchange` operator!
+stream.unary_notify(Exchange::new(|&x| x), "Example", vec![], |input, output, barrier| {
+    // behave like our `unary_stream` example ...
+    while let Some((time, data)) = input.pull() {
+        barrier.notify_at(time);
+        output.session(time).give_message(data);
+    }
+    // ... except print out when each time completes.
+    while let Some((time, count)) = barrier.next() {
+        println!("time {:?} complete!", time);
+    }
+});
+```
+
+The first argument is a new instance of `Exchange`. This is a type that describes how data should be exchanged, and it just takes the same type of function we used in the `exchange` method earlier. The only other valid type is `Pipeline`, which says that we shouldn't bother exchanging data. There are many natural extensions that we might see in the future, like `Broadcast`, or `RoundRobin`, or others!
+
+The second argument is the descriptive name. You can write whatever you like here.
+
+The final argument is a Rust closure, where we write some code that is passed two parameters, `input` and `output`, and then executed. I have written the code that pulls each message (time and data) from the input, and sends them out the output. The only thing this operator does is exchange its input. 
