@@ -83,10 +83,67 @@ It may be less obvious, but the system should also communicate the same informat
 
 Let's look at these two methods and talk through their implications
 
+### Internal summarization
+
+The first method asks the operator to summarize the connectivity of its inputs to its outputs, and to indicate any initial message sending capabilities it intends for each of its outputs.
+
 ```rust
-    // initialization methods, describing internal/external structure and capabilities.
-    fn get_internal_summary(&mut self) -> (Vec<Vec<Antichain<T::Summary>>>, Vec<CountMap<T>>);
+    fn get_internal_summary(&mut self) -> 
+        (Vec<Vec<Antichain<T::Summary>>>, 
+         Vec<CountMap<T>>);
+```
+
+The return type is a pair, where the first element should be thought of as a map from `(input, output)` to a collection of `T::Summary` objects. A `T::Summary` is a summary of how `T` advances. In the simplest case it could just be the identity, saying a timestamp emerges at the output unchanged. More generally, some part of the timestamp might advance, and the operator can indicate that. 
+
+The `Antichain` aspect is a detail of the `PartialOrd`-eredness of the timestamps and their summaries: there may be several incomparable ways in which the timestamp advances (for example, at least one of two coordinates might advance, but perhaps no guarantee that both would).
+
+The second output should be thought of as a map from `(output, timestamp)` to an initial count. The count is typically one (a zero is implied for absent keys), and simply indicates that the operator retains the right to emit data with the specified timestamp on the specified output.
+
+### External summarization
+
+The second method is essentially the dual of the first, with the system telling the operator about the connectivity summaries between its outputs and its inputs, and any initial message sending capabilities on each of its inputs.
+
+```rust
     fn set_external_summary(&mut self, Vec<Vec<Antichain<T::Summary>>>, &mut [CountMap<T>]);
 ```
 
+Only once the system has full information about the operators it manages and the edges between them can it correctly invoke this message. The typical pattern is to call `get_internal_summary` for each managed operator, think for a bit, and then call `set_external_summary` for each of them.
+
+The types might be a bit surprising. The second parameter is an owned `Vec`, and the operator is expected to take this summary for its own use. The third paramter is a reference to a slice of `CountMap`s, and the operator is expected to drain each (but does not get to own them). The reasoning is that in the latter case, the system will want to repeatedly notify the operator of changes in capabilities, and it would rather re-use the same `CountMap`s rather than repeatedly allocate and move them to the operator.
+
 ## Execution
+
+Once a timely dataflow computation starts running, messages will be delivered and consumed, and ideally operators will start release their message sending capabilities, or at least advance the capabilities to later timestamps.
+
+To communicate this information, we again have two methods, corresponding to the system telling the operator about changes in the outside world, and the system requesting information from the operator about internal changes as they are reflected in the outside world.
+
+### External progress
+
+If for any reason there is a change to times of data an operator might expect on any of its inputs, the system indicates them by simply announcing the changed counts for each input. 
+
+```rust
+    fn push_external_progress(&mut self, &mut [CountMap<T>])
+```
+
+This communication is one-directional: the operator does not reply with any information, and is not obliged to react in any way to this information.
+
+### Internal progress
+
+The system also periodically ask each operator about progress it may have made. The system is not obliged to call this method, but if it looks like some operator is holding up the show, it might be a good idea to check in and see if it has gotten anywhere.
+
+```rust
+    fn pull_internal_progress(&mut self, &mut [CountMap<T>], &mut [CountMap<T>], &mut [CountMap<T>]) -> bool;
+}
+```
+
+There are three additional arguments to this method, and a boolean return value. The three arguments are:
+
+    1. changes to the capabilities on each output.
+    2. amount of data consumed on each input.
+    3. amount of data produced on each output. 
+
+The first argument probably makes sense: if the operator has finished sending data with some timestamp, it can release the capability (but perhaps retain some new capability).
+
+The other two arguments involve the production and consumption of messages. Recall that we are doing all this because operator might send data to each other. These arguments are how each operator indicates that it did actually produce some data, and correspondingly, that it received (and accepts responsibility for) some data.
+
+There is an important contract here: an operator must not express a new capability without consuming data bearing that timestamp (or one before it), and an operator must not send data for a capability it has not expressed. The system can check these invariants for the operator, as it tracks the capabilities the operator current holds. 
