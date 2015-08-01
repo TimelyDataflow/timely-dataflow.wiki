@@ -282,12 +282,30 @@ hello 9
 ```
 Each worker introduces a copy of the data, and then after the shuffle we have all the even numbers at worker zero and the odd numbers at worker one.
 
-## More interesting operators
+## More general operators
 
-Although exchanging data can be great fun (you just had fun, right?), we would rather write higher-level operators that do the exchanging for us. If we want an operator that counts the number of occurrences of each record, it would be annoying to have to remember to call `exchange` beforehand or risk getting incorrect results.
+Although exchanging data can be great fun (you just had fun, right?), we would rather write higher-level operators that do the exchanging for us, and then do something interesting.
 
-Instead most operators indicate internally whether they need the data exchanged according to any particular rules. If you want to count the number of records, you should just be able to type `count()` and everything will get handled for you. And indeed you could totally do that (if such a `count` operator were implemented).
+There is a fairly handy general operator `unary`, which can implement any unary operator (one input, one output) using logic that you provide. The `unary` operator comes in two flavors, `unary_stream` and `unary_notify`, distinguished by whether the your operator cares about about progress in the data stream or not.
 
-This is a bit of an oversimplification. Let's imagine you want to see each distinct number only once, rather than two copies of each even and odd number. You should be able to call `distinct()`, but there are some things going on behind the scenes. 
+### `unary_stream`
 
-To perform the work `distinct()` needs to perform, your records need to implement the `Eq` trait: the program should be able to tell whether any two records are the same. Moreover, for it to work correctly it has to be able to get any two records that are the same to the same worker. One approach is to send them all to worker zero, but this won't result in excellent scalable performance. The approach we take is to either require that your record implement the `Hash` trait, or require you to specify a function from your record type to an integer. 
+The `unary_stream` operator is simpler, so let's start there. It takes three parameters: 
+
+1.  Instructions on whether and how its input should be exchanged.
+2.  A descriptive name.
+3.  Instructions for how to use its input to produce its output.
+
+Let's just write an example
+
+```rust
+    stream.unary_stream(Exchange::new(|&x| x),
+                        "ExampleOperator",
+                        |input, output| {
+
+        while let Some((time, data)) = input.pull() {
+            output.session(time).give_message(data);
+        }
+    });
+
+```
