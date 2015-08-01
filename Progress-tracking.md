@@ -32,5 +32,24 @@ Acyclic dataflow graphs are a limitation we hope to avoid. To create cycles, tim
 
 > Each operator must respond to input messages only with output messages whose timestamps are at least as large.
 
-To maintain the strict advancement the `feedback` operator introduces, each other operator must never "roll back" timestamps. 
+To maintain the strict advancement the `feedback` operator introduces, each other operator must never "roll back" timestamps. This property is a bit subtle, in that more complicated operators may have multiple inputs and outputs, not all of which should be thought of as directly connected.
 
+# Interfaces
+
+Each operator must implement the `Scope<T>` trait, parameterized by the timestamp `T` their inputs and outputs use for data:
+
+```
+pub trait Scope<T: Timestamp> {
+    fn name(&self) -> String;
+    fn inputs(&self) -> u64;
+    fn outputs(&self) -> u64;
+
+    // initialization methods, describing internal/external structure and capabilities.
+    fn get_internal_summary(&mut self) -> (Vec<Vec<Antichain<T::Summary>>>, Vec<CountMap<T>>);
+    fn set_external_summary(&mut self, Vec<Vec<Antichain<T::Summary>>>, &mut [CountMap<T>]);
+
+    // run-time methods, indicating changes in capabilities.
+    fn push_external_progress(&mut self, &mut [CountMap<T>])
+    fn pull_internal_progress(&mut self, &mut [CountMap<T>], &mut [CountMap<T>], &mut [CountMap<T>]) -> bool;
+}
+```
