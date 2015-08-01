@@ -12,3 +12,17 @@ Timely dataflow is responsible for producing information that would let each ope
 
 > Will I ever see data with this specific timestamp on this specific input of mine?
 
+To provide this information, timely dataflow imposes some constraints on the structure of the dataflow graph and the behavior of operators.
+
+# Constraints
+
+The high-level constraint that timely dataflow imposes is that that there should be no cycles in the timely dataflow graph which permit data on some channel to eventually produce data on that channel with the same timestamp. This will let the system reason that once some timestamp has gone away, it will not be seen again.
+
+This property can be difficult to reason about directly, so instead we will impose simpler, local constraints on the graph structure and operator behavior, and argue that these constraints imply the desired global property.
+
+## Graph structure
+
+With one exception, operators may only be constructed from the full set of channels connected to their inputs, and their outputs are not available until this happens.
+
+This constraint by itself would ensure that dataflow graphs are acyclic, as we could totally order the operators by their construction time, and edges would not be able to go backwards along this order.
+
