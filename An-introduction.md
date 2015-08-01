@@ -299,10 +299,7 @@ The `unary_stream` operator is simpler, so let's start there. It takes three par
 Let's just write an example
 
 ```rust
-    stream.unary_stream(Exchange::new(|&x| x),
-                        "ExampleOperator",
-                        |input, output| {
-
+    stream.unary_stream(Exchange::new(|&x| x), "Example", |input, output| {
         while let Some((time, data)) = input.pull() {
             output.session(time).give_message(data);
         }
