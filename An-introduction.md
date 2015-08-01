@@ -307,8 +307,8 @@ stream.unary_stream(Exchange::new(|&x| x), "Example", |input, output| {
 });
 ```
 
-The first argument is a new instance of `Exchange`. This is a type that describes how data should be exchanged, and it just takes the same type of function we used in the `exchange` method earlier.
+The first argument is a new instance of `Exchange`. This is a type that describes how data should be exchanged, and it just takes the same type of function we used in the `exchange` method earlier. The only other valid type is `Pipeline`, which says that we shouldn't bother exchanging data. There are many natural extensions that we might see in the future, like `Broadcast`, or `RoundRobin`, or others!
 
-The second argument is the descriptive name.
+The second argument is the descriptive name. You can write whatever you like here.
 
-The final argument is a Rust closure, where we write some code that should be passed two parameters, `input` and `output`, and then executed. I happen to have written the code that pulls each message (time and data) from the input, and sends them out the output.
+The final argument is a Rust closure, where we write some code that is passed two parameters, `input` and `output`, and then executed. I have written the code that pulls each message (time and data) from the input, and sends them out the output. The only thing this operator does is exchange its input. 
