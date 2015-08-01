@@ -1,0 +1,3 @@
+The main feature timely dataflow provides, in addition to moving data along dataflow edges, is the indication of progress through the stream of data. 
+
+The system alerts each recipient of timestamped data once it can determine that some previously active timestamp will never be seen again. This allows the operator to react with final messages and actions, for example sending aggregates, flushing state, or releasing held resources. The same mechanisms also alert the user as output data emerge from the dataflow graph.
