@@ -327,9 +327,8 @@ The operator requires *four* parameters, the first two of which are the same as 
 Let's write an example:
 
 ```rust
-// this is actually the implementation of the `exchange` operator!
-stream.unary_notify(Exchange::new(|&x| x), "Example", vec![], |input, output, barrier| {
     // behave like our `unary_stream` example ...
+stream.unary_notify(Exchange::new(|&x| x), "Example", vec![], |input, output, barrier| {
     while let Some((time, data)) = input.pull() {
         barrier.notify_at(time);
         output.session(time).give_message(data);
