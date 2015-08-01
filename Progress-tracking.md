@@ -38,8 +38,9 @@ To maintain the strict advancement the `feedback` operator introduces, each othe
 
 Each operator must implement the `Scope<T>` trait, parameterized by the timestamp `T` their inputs and outputs use for data:
 
-```
+```rust
 pub trait Scope<T: Timestamp> {
+    // preliminary information.
     fn name(&self) -> String;
     fn inputs(&self) -> u64;
     fn outputs(&self) -> u64;
