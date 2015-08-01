@@ -1,6 +1,6 @@
 This project is a modular implementation of timely dataflow in Rust. 
 
-Why not start with [an introduction to writing timely dataflow programs](https://github.com/frankmcsherry/timely-dataflow/wiki/Introduction-to-timely-dataflow)?
+Why not start with [an introduction to writing timely dataflow programs](https://github.com/frankmcsherry/timely-dataflow/wiki/An-introduction)?
 
 This document contains explanations both of how timely dataflow (the concept) works, and how to use timely dataflow in Rust (the software). In the fullness of time, the project will get a better name, and the two will stop being conflated.
 
