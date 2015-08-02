@@ -20,7 +20,7 @@ fn main() {
     timely::execute(std::env::args(), |root| {
 
         // create a new input and inspect its output
-        let mut input = root.subcomputation(move |builder| {
+        let mut input = root.subcomputation(|builder| {
             let (input, stream) = builder.new_input();
             stream.inspect(|x| println!("hello {:?}", x));
             input
@@ -83,7 +83,7 @@ The first thing we do is call `subcomputation`, which lets us define a group of 
 
 ```rust
         // create a new input and inspect its output
-        let mut input = root.subcomputation(move |builder| {
+        let mut input = root.subcomputation(|builder| {
             let (input, stream) = builder.new_input();
             stream.inspect(|x| println!("hello {:?}", x));
             input
