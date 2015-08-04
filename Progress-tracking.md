@@ -36,10 +36,11 @@ To maintain the strict advancement the `feedback` operator introduces, each othe
 
 # Interfaces
 
-Each operator must implement the `Scope<T>` trait, parameterized by the timestamp `T` their inputs and outputs use for data. This trait describes all of the information the system needs to know about the operator in order to reason about progress around the operator.
+Each operator must implement the `Operate<T>` trait, parameterized by the timestamp `T` their inputs and outputs use for data. This trait describes all of the information the system needs to know about the operator in order to reason about progress around the operator.
 
 ```rust
-pub trait Scope<T: Timestamp> {
+// implementors can be treated as operators
+pub trait Operate<T: Timestamp> {
 
     // preliminary information.
     fn inputs(&self) -> u64;
@@ -64,7 +65,7 @@ The first information an operator must declare is what type it plans to use for 
 An operator must also declare its number of inputs and outputs, clearly. The rest of the methods will operate in terms of numbered inputs and outputs, rather than pointers to things.
 
 ```rust
-pub trait Scope<T: Timestamp> {
+pub trait Operate<T: Timestamp> {
 
     // preliminary information.
     fn inputs(&self) -> u64;
@@ -157,7 +158,7 @@ The boolean return value indicates whether the operator has any reason not expre
 
 # Nesting
 
-A great deal of the power of timely dataflow comes from the ability of each operator to be implemented by another "timely dataflow system", in the language above. While this is probably not actually a fresh system, the interface of the `Scope` trait gives us the flexibility to implement the operator internals with similar progress tracking logic at used to manage the operator itself.
+A great deal of the power of timely dataflow comes from the ability of each operator to be implemented by another "timely dataflow system", in the language above. While this is probably not actually a fresh system, the interface of the `Operate` trait gives us the flexibility to implement the operator internals with similar progress tracking logic at used to manage the operator itself.
 
 # Improvements
 
