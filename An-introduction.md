@@ -11,24 +11,24 @@ This example shows off some of the moving parts of timely dataflow. After seeing
 ```rust
 extern crate timely;
 
-use timely::construction::*;
-use timely::construction::operators::*;
+use timely::dataflow::*;
+use timely::dataflow::operators::{Input, Inspect};
 
 fn main() {
 
     // initializes and runs a timely dataflow computation
-    timely::execute(std::env::args(), |root| {
+    timely::execute_from_args(std::env::args(), |root| {
 
         // create a new input and inspect its output
-        let mut input = root.subcomputation(|builder| {
-            let (input, stream) = builder.new_input();
-            stream.inspect(|x| println!("hello {:?}", x));
+        let mut input = root.scoped(|scope| {
+            let (input, stream) = scope.new_input();
+            stream.inspect(|x| println!("hello {}", x));
             input
         });
 
         // introduce data and watch!
         for round in 0..10 {
-            input.give(round);
+            input.send(round);
             input.advance_to(round + 1);
             root.step();
         }
@@ -52,8 +52,8 @@ At the top of the example we see the following:
 ```rust
 extern crate timely;
 
-use timely::construction::*;
-use timely::construction::operators::*;
+use timely::dataflow::*;
+use timely::dataflow::operators::*;
 ```
 
 The first line is Rust's way of saying that we have an external dependence on the `timely` crate, which is where all the code for timely dataflow exists. The other two lines explicitly import some types we will need in the program. I'll call them out as we get to them.
@@ -66,7 +66,7 @@ A timely dataflow program is still just a Rust program, so it should have a `mai
 fn main() {
 
     // initializes and runs a timely dataflow computation
-    timely::execute(std::env::args(), |root| {
+    timely::execute_from_args(std::env::args(), |root| {
 ```
 
 The call to `timely::execute` spins up the timely dataflow infrastructure. The method has two parameters: arguments for execution (the number of workers, where they live, etc) and what each worker should do once it is started up. 
@@ -83,9 +83,9 @@ The first thing we do is call `subcomputation`, which lets us define a group of 
 
 ```rust
         // create a new input and inspect its output
-        let mut input = root.subcomputation(|builder| {
-            let (input, stream) = builder.new_input();
-            stream.inspect(|x| println!("hello {:?}", x));
+        let mut input = root.scoped(|scope| {
+            let (input, stream) = scope.new_input();
+            stream.inspect(|x| println!("hello {}", x));
             input
         });
 ```
@@ -99,7 +99,7 @@ With a dataflow graph constructed, we can now start running it.
 ```rust
         // introduce data and watch!
         for round in 0..10 {
-            input.give(round);
+            input.send(round);
             input.advance_to(round + 1);
             root.step();
         }
@@ -215,25 +215,25 @@ We will use essentially the same program as before, but we will introduce the `e
 ```rust
 extern crate timely;
 
-use timely::construction::*;
-use timely::construction::operators::*;
+use timely::dataflow::*;
+use timely::dataflow::operators::*;
 
 fn main() {
 
     // initializes and runs a timely dataflow computation
-    timely::execute(std::env::args(), |root| {
+    timely::execute_from_args(std::env::args(), |root| {
 
         // create a new input and inspect its output
-        let mut input = root.subcomputation(move |builder| {
-            let (input, stream) = builder.new_input();
+        let mut input = root.scoped(|scope| {
+            let (input, stream) = scope.new_input();
             stream.exchange(|&x| x)
-                  .inspect(|x| println!("hello {:?}", x));
+                  .inspect(|x| println!("hello {}", x));
             input
         });
 
         // introduce data and watch!
         for round in 0..10 {
-            input.give(round);
+            input.send(round);
             input.advance_to(round + 1);
             root.step();
         }
@@ -301,8 +301,8 @@ Let's just write an example
 ```rust
 // this is actually the implementation of the `exchange` operator!
 stream.unary_stream(Exchange::new(|&x| x), "Example", |input, output| {
-    while let Some((time, data)) = input.pull() {
-        output.session(time).give_message(data);
+    while let Some((time, data)) = input.next() {
+        output.session(time).give_content(data);
     }
 });
 ```
@@ -329,9 +329,9 @@ Let's write an example:
 ```rust
 // behave like our `unary_stream` example ...
 stream.unary_notify(Exchange::new(|&x| x), "Example", vec![], |input, output, barrier| {
-    while let Some((time, data)) = input.pull() {
+    while let Some((time, data)) = input.next() {
         barrier.notify_at(time);
-        output.session(time).give_message(data);
+        output.session(time).give_content(data);
     }
     // ... except print out when each time completes.
     while let Some((time, count)) = barrier.next() {
