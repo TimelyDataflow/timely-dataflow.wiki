@@ -60,7 +60,7 @@ The first line is Rust's way of saying that we have an external dependence on th
 
 ### Main
 
-A timely dataflow program is still just a Rust program, so it should have a `main` function somewhere in it. In our example, it doesn't really do anything other than make a call in to `timely::execute`:
+A timely dataflow program is still just a Rust program, so it should have a `main` function somewhere in it. In our example, it doesn't really do anything other than make a call in to `timely::execute_from_args`:
 
 ```rust
 fn main() {
@@ -69,7 +69,7 @@ fn main() {
     timely::execute_from_args(std::env::args(), |root| {
 ```
 
-The call to `timely::execute` spins up the timely dataflow infrastructure. The method has two parameters: arguments for execution (the number of workers, where they live, etc) and what each worker should do once it is started up. 
+The call to `timely::execute_from_args` spins up the timely dataflow infrastructure. The method has two parameters: arguments for execution (the number of workers, where they live, etc) and what each worker should do once it is started up. 
 
 ### Worker 
 
