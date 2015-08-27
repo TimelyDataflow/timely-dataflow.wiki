@@ -79,7 +79,7 @@ The worker logic is passed `root` as an argument. This argument wraps up some in
 
 #### Constructing a dataflow
 
-The first thing we do is call `subcomputation`, which lets us define a group of dataflow operators. In this group we place an input, inspect its output stream, and return a handle to the input back up.
+The first thing we do is call `scoped`, which lets us define a group of dataflow operators in a new dataflow scope. In this group we place an input, inspect its output stream, and return a handle to the input back up.
 
 ```rust
         // create a new input and inspect its output
