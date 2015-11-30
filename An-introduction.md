@@ -106,11 +106,11 @@ With a dataflow graph constructed, we can now start running it.
 ```
 
 
-Recall that `input` was our handle to the input stream. It takes data from outside the dataflow and introduces it in to the dataflow computation. Here we repeatedly use the `give` method to introduce records, the numbers `0` through `9`. 
+Recall that `input` was our handle to the input stream. It takes data from outside the dataflow and introduces it in to the dataflow computation. Here we repeatedly use the `send` method to introduce records, the numbers `0` through `9`. 
 
 After introducing each number we call `advance_to`. This is part of timely dataflow's advanced technology. This is a signal to the system that we are not going to produce any data with a timestamp less than or equal to `round`. This would be very useful if the dataflow we constructed needed to know when a group of records were complete, for example if we wanted to count the number of submitted records. We aren't doing that here, so it is a little hard to justify (we could have left it out, but `advance_to` is also what flushes internal buffers in `input`).
 
-The call to `root.step()` tells timely dataflow to do some work. Internally, it will give each operator a change to do some computation, which means sending records and applying operator logic. For example, this is where the `println!` in `inspect` will run. We could skip this step as well, but records will start to back up in the system. In a streaming system it is generally healthiest to keep records moving.
+The call to `root.step()` tells timely dataflow to do some work. Internally, it will give each operator a chance to do some computation, which means sending records and applying operator logic. For example, this is where the `println!` in `inspect` will run. We could skip this step as well, but records will start to back up in the system. In a streaming system it is generally healthiest to keep records moving.
 
 #### Completing a dataflow
 
