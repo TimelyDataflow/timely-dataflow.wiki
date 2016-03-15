@@ -148,7 +148,7 @@ version = "0.1.0"
 authors = ["Your name <yourname@you.com>"]
 
 [dependencies]
-timely=*
+timely="*"
 ```
 
 If you make sure to put the code we've walked through as the contents of `src/main.rs`, you should now be able to run your program:
