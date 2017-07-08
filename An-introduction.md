@@ -20,7 +20,7 @@ fn main() {
     timely::execute_from_args(std::env::args(), |root| {
 
         // create a new input and inspect its output
-        let mut input = root.scoped(|scope| {
+        let mut input = root.dataflow(|scope| {
             let (input, stream) = scope.new_input();
             stream.inspect(|x| println!("hello {}", x));
             input
